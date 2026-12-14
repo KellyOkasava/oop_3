@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Chat.Client.Handlers;
 using Chat.Client.Models;
 using Chat.Client.Network;
 
@@ -12,6 +15,7 @@ namespace Chat.Client
     public partial class MainWindow : Window
     {
         private readonly IChatClient _chatClient;
+        private readonly List<IClientPacketHandler> _handlers;
         private readonly ObservableCollection<DisplayMessage> _messages = new();
         private readonly ObservableCollection<string> _onlineUsers = new();
 
@@ -21,6 +25,14 @@ namespace Chat.Client
 
             ChatHistoryListBox.ItemsSource = _messages;
             UsersListBox.ItemsSource = _onlineUsers;
+
+            _handlers = new List<IClientPacketHandler>
+            {
+                new ChatMessageHandler(AddMessageToChat),
+                new SystemMessageHandler(AddMessageToChat),
+                new UserListHandler(UpdateOnlineUsers),
+                new ErrorMessageHandler(HandleServerError)
+            };
 
             _chatClient = new TcpChatClient();
             _chatClient.RawMessageReceived += OnRawMessageReceived;
@@ -64,12 +76,40 @@ namespace Chat.Client
             }
         }
 
-        private void OnRawMessageReceived(string rawJson)
+        private void OnRawMessageReceived(string rawData)
         {
             Dispatcher.Invoke(() =>
             {
-                AddMessageToChat("Сервер", rawJson);
+                var parts = rawData.Split(':', 2);
+                string type = parts.Length > 1 ? parts[0] : "Message";
+                string payload = parts.Length > 1 ? parts[1] : rawData;
+
+                var handler = _handlers.FirstOrDefault(h => h.CanHandle(type));
+                if (handler != null)
+                {
+                    handler.Handle(payload);
+                }
+                else
+                {
+                    AddMessageToChat("Сервер", rawData);
+                }
             });
+        }
+
+        private async void HandleServerError(string errorMessage)
+        {
+            MessageBox.Show(errorMessage, "Ошибка от сервера", MessageBoxButton.OK, MessageBoxImage.Error);
+            await _chatClient.DisconnectAsync();
+            ResetUiToDisconnectedState();
+        }
+
+        private void UpdateOnlineUsers(IEnumerable<string> users)
+        {
+            _onlineUsers.Clear();
+            foreach (var user in users)
+            {
+                _onlineUsers.Add(user);
+            }
         }
 
         private void OnServerDisconnected(string reason)
