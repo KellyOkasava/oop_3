@@ -9,6 +9,7 @@ using System.Windows.Media;
 using Chat.Client.Handlers;
 using Chat.Client.Models;
 using Chat.Client.Network;
+using Chat.Core;
 
 namespace Chat.Client
 {
@@ -18,6 +19,7 @@ namespace Chat.Client
         private readonly List<IClientPacketHandler> _handlers;
         private readonly ObservableCollection<DisplayMessage> _messages = new();
         private readonly ObservableCollection<string> _onlineUsers = new();
+        private readonly IPacketSerializer _serializer = new JsonPacketSerializer();
 
         public MainWindow()
         {
@@ -80,9 +82,42 @@ namespace Chat.Client
         {
             Dispatcher.Invoke(() =>
             {
-                var parts = rawData.Split(':', 2);
-                string type = parts.Length > 1 ? parts[0] : "Message";
-                string payload = parts.Length > 1 ? parts[1] : rawData;
+                var packet = _serializer.Deserialize(rawData);
+                if (packet == null) return;
+
+                string type;
+                string payload;
+
+                switch (packet.Type)
+                {
+                    case PacketType.LoginResponse:
+                        if (packet.IsSuccess)
+                        {
+                            AddMessageToChat("Система", packet.Content);
+                            return;
+                        }
+                        type = "Error";
+                        payload = packet.Content;
+                        break;
+
+                    case PacketType.ChatMessage:
+                        type = "Message";
+                        payload = $"{packet.Sender}|{packet.Content}";
+                        break;
+
+                    case PacketType.SystemMessage:
+                        type = "System";
+                        payload = packet.Content;
+                        break;
+
+                    case PacketType.UserListUpdate:
+                        type = "UserList";
+                        payload = string.Join(",", packet.Users);
+                        break;
+
+                    default:
+                        return;
+                }
 
                 var handler = _handlers.FirstOrDefault(h => h.CanHandle(type));
                 if (handler != null)
@@ -91,7 +126,7 @@ namespace Chat.Client
                 }
                 else
                 {
-                    AddMessageToChat("Сервер", rawData);
+                    AddMessageToChat(packet.Sender, packet.Content);
                 }
             });
         }
