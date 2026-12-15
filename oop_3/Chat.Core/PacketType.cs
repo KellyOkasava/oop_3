@@ -6,5 +6,8 @@ public enum PacketType
     LoginResponse,
     ChatMessage,
     SystemMessage,
-    UserListUpdate
+    UserListUpdate,
+    EditMessage,
+    DeleteMessage,
+    ChatHistory
 }
