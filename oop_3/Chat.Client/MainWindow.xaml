@@ -2,7 +2,7 @@
         xmlns="http://microsoft.com"
         xmlns:x="http://microsoft.com"
         Title="Сетевой чат" Height="500" Width="750" MinHeight="400" MinWidth="600">
-    <Grid Margin="10">
+	<Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
