@@ -4,25 +4,38 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Chat.Core;
 
 namespace Chat.Client.Network
 {
     public class TcpChatClient : IChatClient
     {
+        private readonly IPacketSerializer _serializer;
         private TcpClient? _tcpClient;
         private StreamReader? _reader;
         private StreamWriter? _writer;
         private CancellationTokenSource? _cts;
+        private string _username = string.Empty;
 
         public bool IsConnected => _tcpClient?.Connected ?? false;
 
         public event Action<string>? RawMessageReceived;
         public event Action<string>? Disconnected;
 
+        public TcpChatClient() : this(new JsonPacketSerializer())
+        {
+        }
+
+        public TcpChatClient(IPacketSerializer serializer)
+        {
+            _serializer = serializer;
+        }
+
         public async Task ConnectAsync(string ip, int port, string username)
         {
             if (IsConnected) return;
 
+            _username = username;
             _tcpClient = new TcpClient();
             _cts = new CancellationTokenSource();
 
@@ -34,7 +47,12 @@ namespace Chat.Client.Network
                 _reader = new StreamReader(stream, Encoding.UTF8);
                 _writer = new StreamWriter(stream, Encoding.UTF8) { AutoFlush = true };
 
-                await _writer.WriteLineAsync(username);
+                var loginPacket = new ChatPacket
+                {
+                    Type = PacketType.Login,
+                    Sender = username
+                };
+                await _writer.WriteLineAsync(_serializer.Serialize(loginPacket));
 
                 _ = ListenServerAsync(_cts.Token);
             }
@@ -81,7 +99,13 @@ namespace Chat.Client.Network
 
             try
             {
-                await _writer.WriteLineAsync(text);
+                var msgPacket = new ChatPacket
+                {
+                    Type = PacketType.ChatMessage,
+                    Sender = _username,
+                    Content = text
+                };
+                await _writer.WriteLineAsync(_serializer.Serialize(msgPacket));
             }
             catch (Exception ex)
             {
