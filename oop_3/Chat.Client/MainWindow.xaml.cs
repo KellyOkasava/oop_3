@@ -215,7 +215,10 @@ namespace Chat.Client
 
         private void EditMessageMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (ChatHistoryListBox.SelectedItem is not DisplayMessage selected) return;
+            var selected = (sender as FrameworkElement)?.DataContext as DisplayMessage
+                           ?? ChatHistoryListBox.SelectedItem as DisplayMessage;
+
+            if (selected == null) return;
 
             if (!selected.CanModify)
             {
@@ -232,7 +235,10 @@ namespace Chat.Client
 
         private async void DeleteMessageMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (ChatHistoryListBox.SelectedItem is not DisplayMessage selected) return;
+            var selected = (sender as FrameworkElement)?.DataContext as DisplayMessage
+                           ?? ChatHistoryListBox.SelectedItem as DisplayMessage;
+
+            if (selected == null) return;
 
             if (!selected.CanModify)
             {
