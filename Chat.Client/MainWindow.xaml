@@ -1,0 +1,70 @@
+<Window x:Class="Chat.Client.MainWindow"
+        xmlns="http://microsoft.com"
+        xmlns:x="http://microsoft.com"
+        Title="Сетевой чат" Height="500" Width="750" MinHeight="400" MinWidth="600">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="IP:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <TextBox x:Name="IpTextBox" Text="127.0.0.1" Width="110" Padding="3" Margin="0,0,10,0"/>
+
+            <TextBlock Text="Порт:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <TextBox x:Name="PortTextBox" Text="8888" Width="60" Padding="3" Margin="0,0,10,0"/>
+
+            <TextBlock Text="Имя:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <TextBox x:Name="UsernameTextBox" Width="130" Padding="3" Margin="0,0,15,0"/>
+
+            <Button x:Name="ConnectButton" Content="Подключиться" Width="120" Padding="5,3"
+                    Click="ConnectButton_Click" Background="#4CAF50" Foreground="White" FontWeight="Bold"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1">
+                <ListBox x:Name="ChatHistoryListBox" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,2">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Sender}" FontWeight="Bold" Foreground="#1976D2" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding Time}" FontSize="11" Foreground="Gray" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <Border Grid.Column="2" BorderBrush="#CCCCCC" BorderThickness="1">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Участники онлайн" FontWeight="Bold" 
+                               Background="#F0F0F0" Padding="5"/>
+                    <ListBox x:Name="UsersListBox" BorderThickness="0"/>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="100"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBox x:Name="MessageTextBox" Grid.Column="0" Padding="5" Margin="0,0,10,0"
+                     IsEnabled="False" KeyDown="MessageTextBox_KeyDown"/>
+            <Button x:Name="SendButton" Grid.Column="1" Content="Отправить" 
+                    IsEnabled="False" Click="SendButton_Click"/>
+        </Grid>
+    </Grid>
+</Window>
