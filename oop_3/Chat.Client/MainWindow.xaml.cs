@@ -20,6 +20,7 @@ namespace Chat.Client
         private readonly ObservableCollection<DisplayMessage> _messages = new();
         private readonly ObservableCollection<string> _onlineUsers = new();
         private readonly IPacketSerializer _serializer = new JsonPacketSerializer();
+        private string? _editingMessageId;
 
         public MainWindow()
         {
@@ -85,9 +86,6 @@ namespace Chat.Client
                 var packet = _serializer.Deserialize(rawData);
                 if (packet == null) return;
 
-                string type;
-                string payload;
-
                 switch (packet.Type)
                 {
                     case PacketType.LoginResponse:
@@ -96,37 +94,63 @@ namespace Chat.Client
                             AddMessageToChat("Система", packet.Content);
                             return;
                         }
-                        type = "Error";
-                        payload = packet.Content;
-                        break;
+                        HandleServerError(packet.Content);
+                        return;
+
+                    case PacketType.ChatHistory:
+                        foreach (var oldMsg in packet.History)
+                        {
+                            var item = new DisplayMessage
+                            {
+                                Id = oldMsg.MessageId,
+                                Sender = oldMsg.Sender,
+                                Time = oldMsg.Timestamp.ToString("HH:mm:ss"),
+                                Text = oldMsg.Content,
+                                CanModify = false
+                            };
+                            _messages.Add(item);
+                        }
+                        if (_messages.Count > 0)
+                            ChatHistoryListBox.ScrollIntoView(_messages.Last());
+                        return;
 
                     case PacketType.ChatMessage:
-                        type = "Message";
-                        payload = $"{packet.Sender}|{packet.Content}";
-                        break;
+                        bool isMine = string.Equals(packet.Sender, UsernameTextBox.Text.Trim(), StringComparison.OrdinalIgnoreCase);
+                        var newMsg = new DisplayMessage
+                        {
+                            Id = packet.MessageId,
+                            Sender = packet.Sender,
+                            Time = packet.Timestamp.ToString("HH:mm:ss"),
+                            Text = packet.Content,
+                            CanModify = isMine
+                        };
+                        _messages.Add(newMsg);
+                        ChatHistoryListBox.ScrollIntoView(newMsg);
+                        return;
+
+                    case PacketType.EditMessage:
+                        var toEdit = _messages.FirstOrDefault(m => m.Id == packet.MessageId);
+                        if (toEdit != null)
+                        {
+                            toEdit.Text = packet.Content;
+                        }
+                        return;
+
+                    case PacketType.DeleteMessage:
+                        var toDelete = _messages.FirstOrDefault(m => m.Id == packet.MessageId);
+                        if (toDelete != null)
+                        {
+                            _messages.Remove(toDelete);
+                        }
+                        return;
 
                     case PacketType.SystemMessage:
-                        type = "System";
-                        payload = packet.Content;
-                        break;
+                        AddMessageToChat("Система", packet.Content);
+                        return;
 
                     case PacketType.UserListUpdate:
-                        type = "UserList";
-                        payload = string.Join(",", packet.Users);
-                        break;
-
-                    default:
+                        UpdateOnlineUsers(packet.Users);
                         return;
-                }
-
-                var handler = _handlers.FirstOrDefault(h => h.CanHandle(type));
-                if (handler != null)
-                {
-                    handler.Handle(payload);
-                }
-                else
-                {
-                    AddMessageToChat(packet.Sender, packet.Content);
                 }
             });
         }
@@ -175,7 +199,48 @@ namespace Chat.Client
             if (string.IsNullOrEmpty(text) || !_chatClient.IsConnected) return;
 
             MessageTextBox.Clear();
-            await _chatClient.SendMessageAsync(text);
+
+            if (_editingMessageId != null)
+            {
+                string id = _editingMessageId;
+                _editingMessageId = null;
+                SendButton.Content = "Отправить";
+                await _chatClient.EditMessageAsync(id, text);
+            }
+            else
+            {
+                await _chatClient.SendMessageAsync(text);
+            }
+        }
+
+        private void EditMessageMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (ChatHistoryListBox.SelectedItem is not DisplayMessage selected) return;
+
+            if (!selected.CanModify)
+            {
+                MessageBox.Show("Вы можете редактировать только свои сообщения из текущей сессии.", "Недоступно", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            _editingMessageId = selected.Id;
+            MessageTextBox.Text = selected.Text.Replace(" (ред.)", "");
+            MessageTextBox.Focus();
+            MessageTextBox.CaretIndex = MessageTextBox.Text.Length;
+            SendButton.Content = "Сохранить";
+        }
+
+        private async void DeleteMessageMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (ChatHistoryListBox.SelectedItem is not DisplayMessage selected) return;
+
+            if (!selected.CanModify)
+            {
+                MessageBox.Show("Вы можете удалять только свои сообщения из текущей сессии.", "Недоступно", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            await _chatClient.DeleteMessageAsync(selected.Id);
         }
 
         public void AddMessageToChat(string sender, string text)

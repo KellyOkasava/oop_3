@@ -34,6 +34,12 @@
 
             <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1">
                 <ListBox x:Name="ChatHistoryListBox" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+					<ListBox.ContextMenu>
+						<ContextMenu>
+							<MenuItem Header="Редактировать" Click="EditMessageMenuItem_Click"/>
+							<MenuItem Header="Удалить" Click="DeleteMessageMenuItem_Click"/>
+						</ContextMenu>
+					</ListBox.ContextMenu>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,2">

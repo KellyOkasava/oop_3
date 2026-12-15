@@ -114,6 +114,49 @@ namespace Chat.Client.Network
             }
         }
 
+        public async Task EditMessageAsync(string messageId, string newText)
+        {
+            if (!IsConnected  _writer == null) return;
+
+            try
+            {
+                var packet = new ChatPacket
+                {
+                    Type = PacketType.EditMessage,
+                    MessageId = messageId,
+                    Sender = _username,
+                    Content = newText
+                };
+                await _writer.WriteLineAsync(_serializer.Serialize(packet));
+            }
+            catch (Exception ex)
+            {
+                Disconnected?.Invoke($"Ошибка отправки: {ex.Message}");
+                Cleanup();
+            }
+        }
+
+        public async Task DeleteMessageAsync(string messageId)
+        {
+            if (!IsConnected  _writer == null) return;
+
+            try
+            {
+                var packet = new ChatPacket
+                {
+                    Type = PacketType.DeleteMessage,
+                    MessageId = messageId,
+                    Sender = _username
+                };
+                await _writer.WriteLineAsync(_serializer.Serialize(packet));
+            }
+            catch (Exception ex)
+            {
+                Disconnected?.Invoke($"Ошибка отправки: {ex.Message}");
+                Cleanup();
+            }
+        }
+
         public Task DisconnectAsync()
         {
             Cleanup();
