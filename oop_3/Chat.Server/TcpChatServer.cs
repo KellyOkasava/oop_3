@@ -11,15 +11,17 @@ public class TcpChatServer
     private readonly IPacketSerializer _serializer;
     private readonly PacketDispatcher _dispatcher;
 
-    public TcpChatServer(int port, IPacketSerializer serializer)
+    public TcpChatServer(int port, IPacketSerializer serializer, IHistoryRepository historyRepository)
     {
         _listener = new TcpListener(IPAddress.Any, port);
         _serializer = serializer;
-        _chatRoom = new ChatRoom();
+        _chatRoom = new ChatRoom(historyRepository);
 
         var handlers = new List<IPacketHandler>
         {
-            new ChatMessageHandler(_chatRoom)
+            new ChatMessageHandler(_chatRoom),
+            new EditMessageHandler(_chatRoom),
+            new DeleteMessageHandler(_chatRoom)
         };
         _dispatcher = new PacketDispatcher(handlers);
     }

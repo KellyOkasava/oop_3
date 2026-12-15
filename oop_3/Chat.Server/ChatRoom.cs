@@ -6,6 +6,15 @@ namespace Chat.Server;
 public class ChatRoom
 {
     private readonly ConcurrentDictionary<string, ClientSession> _clients = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<ChatPacket> _history;
+    private readonly IHistoryRepository _historyRepository;
+    private readonly object _historyLock = new();
+
+    public ChatRoom(IHistoryRepository historyRepository)
+    {
+        _historyRepository = historyRepository;
+        _history = _historyRepository.LoadHistory();
+    }
 
     public async Task<bool> TryRegisterClientAsync(ClientSession session, string? requestedName)
     {
@@ -42,6 +51,21 @@ public class ChatRoom
             Content = "Добро пожаловать в чат!"
         });
 
+        List<ChatPacket> historySnapshot;
+        lock (_historyLock)
+        {
+            historySnapshot = _history.ToList();
+        }
+
+        if (historySnapshot.Count > 0)
+        {
+            await session.SendPacketAsync(new ChatPacket
+            {
+                Type = PacketType.ChatHistory,
+                History = historySnapshot
+            });
+        }
+
         Console.WriteLine($"[+] Подключился: {cleanName} (Онлайн: {_clients.Count})");
 
         await BroadcastSystemMessageAsync($"Пользователь {cleanName} присоединился к чату.");
@@ -67,13 +91,64 @@ public class ChatRoom
         var packet = new ChatPacket
         {
             Type = PacketType.ChatMessage,
+            MessageId = Guid.NewGuid().ToString(),
             Sender = sender,
             Content = content,
             Timestamp = DateTime.Now
         };
 
+        lock (_historyLock)
+        {
+            _history.Add(packet);
+            _historyRepository.SaveHistory(_history);
+        }
+
         Console.WriteLine($"[{packet.Timestamp:HH:mm:ss}] {sender}: {content}");
         await BroadcastPacketAsync(packet);
+    }
+
+    public async Task EditMessageAsync(string sender, string messageId, string newContent)
+    {
+        ChatPacket? target;
+        lock (_historyLock)
+        {
+            target = _history.FirstOrDefault(m => m.MessageId == messageId && m.Sender == sender);
+            if (target == null) return;
+
+            target.Content = $"{newContent.Trim()} (ред.)";
+            _historyRepository.SaveHistory(_history);
+        }
+
+        Console.WriteLine($"[*] {sender} изменил сообщение {messageId}");
+
+        await BroadcastPacketAsync(new ChatPacket
+        {
+            Type = PacketType.EditMessage,
+            MessageId = messageId,
+            Sender = sender,
+            Content = target.Content
+        });
+    }
+
+    public async Task DeleteMessageAsync(string sender, string messageId)
+    {
+        lock (_historyLock)
+        {
+            var target = _history.FirstOrDefault(m => m.MessageId == messageId && m.Sender == sender);
+            if (target == null) return;
+
+            _history.Remove(target);
+            _historyRepository.SaveHistory(_history);
+        }
+
+        Console.WriteLine($"[x] {sender} удалил сообщение {messageId}");
+
+        await BroadcastPacketAsync(new ChatPacket
+        {
+            Type = PacketType.DeleteMessage,
+            MessageId = messageId,
+            Sender = sender
+        });
     }
 
     private async Task BroadcastSystemMessageAsync(string text)
