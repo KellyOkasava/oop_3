@@ -116,7 +116,7 @@ namespace Chat.Client.Network
 
         public async Task EditMessageAsync(string messageId, string newText)
         {
-            if (!IsConnected  _writer == null) return;
+            if (!IsConnected || _writer == null) return;
 
             try
             {
@@ -138,7 +138,7 @@ namespace Chat.Client.Network
 
         public async Task DeleteMessageAsync(string messageId)
         {
-            if (!IsConnected  _writer == null) return;
+            if (!IsConnected || _writer == null) return;
 
             try
             {
