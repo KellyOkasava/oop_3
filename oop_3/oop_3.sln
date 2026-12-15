@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chat.Core", "Chat.Core\Chat
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chat.Server", "Chat.Server\Chat.Server.csproj", "{AB47C3DE-0C18-430D-849A-E1455489F88D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Chat.Client", "Chat.Client\Chat.Client.csproj", "{2DE07764-C8BB-41AA-ADFF-7D9BBC35B183}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +23,10 @@ Global
 		{AB47C3DE-0C18-430D-849A-E1455489F88D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AB47C3DE-0C18-430D-849A-E1455489F88D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{AB47C3DE-0C18-430D-849A-E1455489F88D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2DE07764-C8BB-41AA-ADFF-7D9BBC35B183}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2DE07764-C8BB-41AA-ADFF-7D9BBC35B183}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2DE07764-C8BB-41AA-ADFF-7D9BBC35B183}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2DE07764-C8BB-41AA-ADFF-7D9BBC35B183}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
