@@ -12,7 +12,8 @@ int port = int.TryParse(input, out var parsedPort) && parsedPort > 0 && parsedPo
     : 8888;
 
 IPacketSerializer serializer = new JsonPacketSerializer();
-var server = new TcpChatServer(port, serializer);
+IHistoryRepository historyRepository = new JsonHistoryRepository();
+var server = new TcpChatServer(port, serializer, historyRepository);
 
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
